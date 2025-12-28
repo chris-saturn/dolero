@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DOLERO Server - Admin Dashboard</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal active">
+        <div class="modal-content login-box">
+            <h1>🎮 DOLERO SERVER</h1>
+            <h2>Admin Dashboard</h2>
+            <div class="login-form">
+                <label for="username">Username:</label>
+                <input type="text" id="username" placeholder="Enter username" autofocus onkeypress="if(event.key==='Enter') document.getElementById('password').focus()" />
+                
+                <label for="password">Password:</label>
+                <input type="password" id="password" placeholder="Enter password" onkeypress="if(event.key==='Enter') connectDashboard()" />
+                
+                <button onclick="connectDashboard()" class="primary">Login</button>
+                <div id="loginError" class="error-message"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Action Modal -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <h2>⚠️ Confirm Action</h2>
+            <p id="confirmMessage" class="confirm-message"></p>
+            
+            <div class="warning-box">
+                <strong>This action will affect:</strong>
+                <ul id="affectedList"></ul>
+            </div>
+            
+            <div class="admin-password-box">
+                <label for="adminPasswordInput">Admin Password:</label>
+                <input type="password" id="adminPasswordInput" placeholder="Required for admin actions" />
+            </div>
+            
+            <div class="modal-buttons">
+                <button onclick="cancelAction()" class="secondary">Cancel</button>
+                <button onclick="confirmAction()" class="danger">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard" class="dashboard hidden">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-content">
+                <h1>🎮 DOLERO SERVER - GAME MONITOR</h1>
+                <div class="header-user-info">
+                    <div id="userInfo" class="user-badge">
+                        <span id="currentUsername">Guest</span>
+                        <span id="currentRole" class="role-badge">—</span>
+                    </div>
+                    <div id="networkBadge" class="network-badge" title="Current Solana Network">
+                        <span id="networkIcon">🟢</span>
+                        <span id="networkName">DEVNET</span>
+                    </div>
+                    <div class="connection-status">
+                        <span id="connectionStatus" class="status-indicator disconnected">●</span>
+                        <span id="connectionText">Connecting...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-stats">
+                <div class="stat">
+                    <span class="stat-label">Active Games</span>
+                    <span class="stat-value" id="headerActiveGames">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Connections</span>
+                    <span class="stat-value" id="headerConnections">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Uptime</span>
+                    <span class="stat-value" id="headerUptime">00:00:00</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">View</span>
+                    <span class="stat-value view-toggle" id="viewToggle">[ALL]</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Tab Navigation -->
+        <nav class="tab-nav">
+            <button class="tab-button active" data-tab="overview">📊 Overview</button>
+            <button class="tab-button" data-tab="games">🎮 Games</button>
+            <button class="tab-button" data-tab="players">👥 Players</button>
+            <button class="tab-button" data-tab="security">🔒 Security</button>
+            <button class="tab-button" data-tab="access">👥 User Access & Control</button>
+            <button class="tab-button" data-tab="params">⚙️ Server Parameters</button>
+        </nav>
+
+        <!-- Tab Content -->
+        <main class="tab-content">
+            <!-- Overview Tab -->
+            <div id="overview-tab" class="tab-pane active">
+                <div class="grid-2">
+                    <div class="card">
+                        <h3>📊 Server Metrics</h3>
+                        <div class="metrics-grid">
+                            <div class="metric">
+                                <span class="metric-label">Active Connections</span>
+                                <span class="metric-value" id="activeConnections">0</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-label">Peak Connections</span>
+                                <span class="metric-value" id="peakConnections">0</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-label">Total Connections</span>
+                                <span class="metric-value" id="totalConnections">0</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-label">Messages Received</span>
+                                <span class="metric-value" id="messagesReceived">0</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-label">Active Games</span>
+                                <span class="metric-value" id="activeGames">0</span>
+                            </div>
+                            <div class="metric">
+                                <span class="metric-label">Memory Usage</span>
+                                <span class="metric-value" id="memoryUsage">0 MB</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>📜 Recent Events</h3>
+                        <div id="recentEvents" class="events-list">
+                            <div class="event-item dim">Waiting for events...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Games Tab -->
+            <div id="games-tab" class="tab-pane">
+                <div class="card">
+                    <h3>🎮 Active Games</h3>
+                    <div id="activeGamesList" class="games-list">
+                        <div class="empty-state">No active games</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>🏁 Recently Ended Games</h3>
+                    <div id="endedGamesList" class="games-list">
+                        <div class="empty-state">No ended games</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Players Tab -->
+            <div id="players-tab" class="tab-pane">
+                <div class="card">
+                    <h3>👥 Active Connections & Players</h3>
+                    <div class="player-stats">
+                        <span>Total Connections: <strong id="totalConnectionsPlayers">0</strong></span>
+                        <span>Logged In: <strong id="loggedInPlayers">0</strong></span>
+                    </div>
+                    <div id="playersList" class="players-list">
+                        <div class="empty-state">No active connections</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📋 Matchmaking Queues</h3>
+                    <div id="matchmakingList" class="matchmaking-list">
+                        <div class="empty-state">No players in queue</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Security Tab -->
+            <div id="security-tab" class="tab-pane">
+                <div class="card">
+                    <h3>🔒 Security Overview</h3>
+                    <div class="metrics-grid">
+                        <div class="metric">
+                            <span class="metric-label">24h Login Attempts</span>
+                            <span class="metric-value" id="secTotalAttempts">0</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Failed Attempts</span>
+                            <span class="metric-value" id="secFailedAttempts">0</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Success Rate</span>
+                            <span class="metric-value" id="secSuccessRate">0%</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Currently Locked</span>
+                            <span class="metric-value" id="secLockedIPs">0</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Banned IPs</span>
+                            <span class="metric-value" id="secBannedIPs">0</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">Last Hour</span>
+                            <span class="metric-value" id="secLastHour">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <h3>🚫 Banned IPs</h3>
+                        <div id="bannedIPsList" class="security-list">
+                            <div class="empty-state">No banned IPs</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>🔒 Locked Out IPs</h3>
+                        <div id="lockedIPsList" class="security-list">
+                            <div class="empty-state">No locked IPs</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>⚠️ Failed Login Attempts (24h)</h3>
+                    <div id="failedAttemptsList" class="security-list">
+                        <div class="empty-state">No failed attempts</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📜 Recent Login Attempts</h3>
+                    <div id="recentLoginAttempts" class="security-list">
+                        <div class="empty-state">No recent attempts</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Access & Control Tab -->
+            <div id="access-tab" class="tab-pane">
+                <div class="access-container">
+                    <!-- Users Section -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>👥 Users</h3>
+                            <button onclick="showAddUserModal()" class="primary">+ Add User</button>
+                        </div>
+                        <div id="usersList" class="rbac-list">
+                            <div class="empty-state">Loading users...</div>
+                        </div>
+                    </div>
+
+                    <!-- Roles Section -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>🎭 Roles</h3>
+                            <button onclick="showAddRoleModal()" class="primary">+ Create Role</button>
+                        </div>
+                        <div id="rolesList" class="rbac-list">
+                            <div class="empty-state">Loading roles...</div>
+                        </div>
+                    </div>
+
+                    <!-- Activity Log -->
+                    <div class="card">
+                        <h3>📜 Activity Log</h3>
+                        <div id="activityLogList" class="rbac-list">
+                            <div class="empty-state">Loading activity...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Server Parameters Tab -->
+            <div id="params-tab" class="tab-pane">
+                <!-- Server State -->
+                <div class="card">
+                    <h3>🌐 Server State</h3>
+                    <div class="state-toggle-container">
+                        <div class="state-option" id="stateOnline">
+                            <div class="state-indicator online">🟢</div>
+                            <div class="state-label">ONLINE</div>
+                            <div class="state-description">Normal operations</div>
+                        </div>
+                        <div class="state-option" id="stateMaintenance">
+                            <div class="state-indicator maintenance">🔴</div>
+                            <div class="state-label">MAINTENANCE</div>
+                            <div class="state-description">Logins disabled</div>
+                        </div>
+                    </div>
+                    <div class="maintenance-info">
+                        <strong>Maintenance Mode Effects:</strong>
+                        <ul>
+                            <li>❌ New logins blocked</li>
+                            <li>❌ Matchmaking disabled</li>
+                            <li>✅ Active games continue</li>
+                            <li>✅ Connected players can finish</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Configuration Toggles -->
+                <div class="card">
+                    <h3>🔐 Authentication Settings</h3>
+                    <div class="config-item">
+                        <label>
+                            <input type="checkbox" id="allowDuplicateWallets" onchange="updateConfig('ALLOW_DUPLICATE_WALLETS', this.checked)">
+                            Allow Duplicate Wallets (Dev Mode)
+                        </label>
+                        <p class="config-description">⚠️ Warning: Only enable for testing!</p>
+                    </div>
+                </div>
+
+                <!-- Web3 / Solana Network Settings -->
+                <div class="card">
+                    <h3>🌐 Web3 Network Settings</h3>
+                    <div class="config-item">
+                        <label for="solanaNetwork">
+                            <strong>Solana Network:</strong>
+                        </label>
+                        <select id="solanaNetwork" onchange="updateSolanaNetwork(this.value)" style="padding: 8px; margin-left: 10px; border-radius: 4px; border: 1px solid #444; background: #2a2a2a; color: #fff;">
+                            <option value="devnet">🟢 Devnet (Test Network)</option>
+                            <option value="testnet">🟡 Testnet (Test Network)</option>
+                            <option value="mainnet">🔴 Mainnet (Production - Real SOL)</option>
+                        </select>
+                        <p class="config-description" id="networkDescription">
+                            All doleroWallet operations will use this network. Current RPC will be displayed below.
+                        </p>
+                        <div id="networkWarning" style="display: none; background: #ff4444; padding: 12px; border-radius: 6px; margin-top: 10px;">
+                            <strong>⚠️ WARNING:</strong> <span id="warningText"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Web3 Operations Card -->
+                <div class="card">
+                    <h3>💰 Web3 Operations</h3>
+                    
+                    <!-- Web3 Operations Toggle -->
+                    <div class="config-item">
+                        <label>
+                            <input type="checkbox" id="web3OperationsEnabled" onchange="toggleWeb3Operations(this.checked)" />
+                            <strong>Enable Web3 Operations</strong>
+                        </label>
+                        <p class="config-description">
+                            When enabled, all in-game bets and raises will require actual SOL transfers to escrow accounts. Disable for testing without blockchain operations.
+                        </p>
+                    </div>
+
+                    <!-- Operations Wallet (Read-only) -->
+                    <div class="config-section">
+                        <h4>⚙️ Operations Wallet</h4>
+                        <p class="config-description">
+                            This wallet pays for transaction fees and rent. <strong>Fund it with SOL to enable operations.</strong>
+                        </p>
+                        <div class="wallet-info">
+                            <div class="wallet-field">
+                                <label>Public Key:</label>
+                                <div class="wallet-value">
+                                    <code id="operationsPublicKey">Loading...</code>
+                                    <button onclick="copyToClipboard('operationsPublicKey')" class="copy-btn">📋</button>
+                                </div>
+                            </div>
+                            <div class="wallet-field">
+                                <label>Private Key:</label>
+                                <div class="wallet-value">
+                                    <code id="operationsPrivateKey" class="hidden-key">••••••••</code>
+                                    <button onclick="togglePrivateKey('operationsPrivateKey')" class="toggle-btn" id="operationsPrivateKeyToggle">👁️</button>
+                                    <button onclick="copyToClipboard('operationsPrivateKey')" class="copy-btn">📋</button>
+                                </div>
+                            </div>
+                            <div class="wallet-field">
+                                <label>Balance:</label>
+                                <div class="wallet-value">
+                                    <span id="operationsBalance" class="balance-value">0.000 SOL</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Treasury Wallet (Configurable) -->
+                    <div class="config-section">
+                        <h4>🏦 Treasury Wallet</h4>
+                        <p class="config-description">
+                            This wallet receives rake from all games. You can configure it or use the auto-generated one.
+                        </p>
+                        <div class="wallet-info">
+                            <div class="wallet-field">
+                                <label>Public Key:</label>
+                                <div class="wallet-value">
+                                    <code id="treasuryPublicKey">Loading...</code>
+                                    <button onclick="copyToClipboard('treasuryPublicKey')" class="copy-btn">📋</button>
+                                </div>
+                            </div>
+                            <div class="wallet-field">
+                                <label>Private Key:</label>
+                                <div class="wallet-value">
+                                    <code id="treasuryPrivateKey" class="hidden-key">••••••••</code>
+                                    <button onclick="togglePrivateKey('treasuryPrivateKey')" class="toggle-btn" id="treasuryPrivateKeyToggle">👁️</button>
+                                    <button onclick="copyToClipboard('treasuryPrivateKey')" class="copy-btn">📋</button>
+                                </div>
+                            </div>
+                            <div class="wallet-field">
+                                <label>Balance:</label>
+                                <div class="wallet-value">
+                                    <span id="treasuryBalance" class="balance-value">0.000 SOL</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Update Treasury Wallet Form -->
+                        <div class="update-treasury-form" style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #444;">
+                            <h5>Update Treasury Wallet (Optional)</h5>
+                            <div class="form-group">
+                                <label>New Public Key:</label>
+                                <input type="text" id="newTreasuryPublicKey" placeholder="Enter new treasury public key" />
+                            </div>
+                            <div class="form-group">
+                                <label>New Private Key:</label>
+                                <input type="text" id="newTreasuryPrivateKey" placeholder="Enter new treasury private key" />
+                            </div>
+                            <div class="form-group">
+                                <label>Admin Password:</label>
+                                <input type="password" id="treasuryUpdatePassword" placeholder="Required for update" />
+                            </div>
+                            <button onclick="updateTreasuryWallet()" class="primary">Update Treasury Wallet</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>🎲 Game Rules</h3>
+                    <div class="config-item">
+                        <label>
+                            <input type="checkbox" id="anti21Protection" onchange="updateConfig('ANTI_21_PROTECTION', this.checked)">
+                            Anti-21 Protection
+                        </label>
+                        <p class="config-description">Prevents instant 21 on initial deal/first swap</p>
+                    </div>
+                    <div class="config-item">
+                        <label>
+                            <input type="checkbox" id="enforceHeartLimit" onchange="updateConfig('ENFORCE_LIVE_LIMIT', this.checked)">
+                            Enforce Heart Limit (Cap at 3)
+                        </label>
+                        <p class="config-description">Prevents healing above 3 hearts</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📊 Logging</h3>
+                    <div class="config-item">
+                        <label>
+                            <input type="checkbox" id="verboseLogging" onchange="updateConfig('VERBOSE_LOGGING', this.checked)">
+                            Verbose Logging
+                        </label>
+                    </div>
+                    <div class="config-item">
+                        <label>
+                            <input type="checkbox" id="logClientMessages" onchange="updateConfig('LOG_CLIENT_MESSAGES', this.checked)">
+                            Log Client Messages
+                        </label>
+                    </div>
+                    <div class="config-item">
+                        <label>
+                            <input type="checkbox" id="logPingPong" onchange="updateConfig('LOG_PING_PONG', this.checked)">
+                            Log Ping/Pong (Spammy!)
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Danger Zone -->
+                <div class="card danger-zone">
+                    <h3>🚨 DANGER ZONE</h3>
+                    <p class="danger-warning">⚠️ These actions are IRREVERSIBLE and affect all players</p>
+                    
+                    <div class="danger-section">
+                        <h4>🎮 Game Management</h4>
+                        <button onclick="endAllGames()" class="danger-button">End All Active Games</button>
+                        <button onclick="clearMatchmaking()" class="danger-button">Clear Matchmaking Queue</button>
+                    </div>
+
+                    <div class="danger-section">
+                        <h4>🔌 Connection Management</h4>
+                        <button onclick="terminateAllConnections()" class="danger-button">Terminate All Connections</button>
+                    </div>
+
+                    <div class="danger-section">
+                        <h4>🔄 Server Management</h4>
+                        <button onclick="gracefulRestart()" class="danger-button">Graceful Restart</button>
+                        <button onclick="forceRestart()" class="danger-button critical">Force Restart NOW</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="dashboard-footer">
+            <div class="footer-content">
+                <span>Updates: ⚡ Real-time events • 🕐 1s uptime refresh</span>
+                <span id="lastUpdate">Last update: Never</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="notificationToast" class="notification-toast"></div>
+
+    <!-- Add/Edit User Modal -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <h2 id="userModalTitle">Add User</h2>
+            <div class="form-group">
+                <label>Username:</label>
+                <input type="text" id="userUsername" placeholder="Enter username" />
+            </div>
+            <div class="form-group">
+                <label>Password:</label>
+                <input type="password" id="userPassword" placeholder="Enter password" />
+            </div>
+            <div class="form-group">
+                <label>Role:</label>
+                <select id="userRole"></select>
+            </div>
+            <div class="form-group" id="userEnabledGroup" style="display:none;">
+                <label>
+                    <input type="checkbox" id="userEnabled" checked />
+                    Account Enabled
+                </label>
+            </div>
+            <div class="modal-buttons">
+                <button onclick="closeUserModal()" class="secondary">Cancel</button>
+                <button onclick="saveUser()" class="primary">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Role Modal -->
+    <div id="roleModal" class="modal">
+        <div class="modal-content role-modal">
+            <h2 id="roleModalTitle">Create Role</h2>
+            <div class="form-group">
+                <label>Role Name:</label>
+                <input type="text" id="roleName" placeholder="Enter role name" />
+            </div>
+            <div class="form-group">
+                <label>Permissions:</label>
+                <div id="permissionsList" class="permissions-grid"></div>
+            </div>
+            <div class="modal-buttons">
+                <button onclick="closeRoleModal()" class="secondary">Cancel</button>
+                <button onclick="saveRole()" class="primary">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="dashboard.js"></script>
+</body>
+</html>
+

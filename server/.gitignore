@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.log
+.env
+.DS_Store
+*.tsbuildinfo
+
+# User data (contains passwords)
+data/
+
+# Documentation and non-essential files
+nonEssential/
+
+# Production implementation guides (keep in repo for reference)
+# Essential/

@@ -1,0 +1,46 @@
+{
+  "name": "dolero-server",
+  "version": "1.0.0",
+  "description": "DOLERO game server - WebSocket server for matchmaking and game management",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "dev:monitor": "ts-node-dev --respawn --transpile-only src/monitor.ts",
+    "start": "node dist/index.js",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "dolero",
+    "game",
+    "websocket",
+    "matchmaking"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@solana/web3.js": "^1.98.4",
+    "bcrypt": "^6.0.0",
+    "better-sqlite3": "^12.5.0",
+    "boxen": "^8.0.1",
+    "bs58": "^6.0.0",
+    "chalk": "^5.6.2",
+    "cli-table3": "^0.6.5",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "uuid": "^9.0.1",
+    "ws": "^8.16.0"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.5",
+    "@types/node": "^20.10.6",
+    "@types/uuid": "^9.0.7",
+    "@types/ws": "^8.5.10",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.3.3"
+  }
+}
